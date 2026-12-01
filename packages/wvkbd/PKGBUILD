@@ -1,0 +1,23 @@
+pkgname=wvkbd
+pkgver=0.21
+pkgrel=1
+pkgdesc='On-screen keyboard for wlroots/Wayland compositors (mobintl and deskintl layouts)'
+arch=(aarch64)
+url='https://github.com/jjsullivan5196/wvkbd'
+license=(GPL-3.0-only)
+depends=(cairo pango libxkbcommon wayland)
+makedepends=(wayland-protocols scdoc pkgconf)
+source=("wvkbd-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('e0a88358cf5a76f812a766f9323a2633da1297bfb11a1e38d420689efdd26f9d')
+
+build() {
+  cd "wvkbd-$pkgver"
+  make LAYOUT=mobintl
+  make LAYOUT=deskintl
+}
+
+package() {
+  cd "wvkbd-$pkgver"
+  make PREFIX=/usr DESTDIR="$pkgdir" LAYOUT=mobintl install
+  make PREFIX=/usr DESTDIR="$pkgdir" LAYOUT=deskintl install
+}

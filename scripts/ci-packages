@@ -4,15 +4,17 @@ cd /work
 device=false
 kernel=false
 niri=false
+hyprland=false
 for component in "$@"; do
   case "$component" in
     device) device=true ;;
     kernel) kernel=true ;;
     niri) niri=true ;;
+    hyprland) hyprland=true ;;
     *) echo "Unknown package component: $component" >&2; exit 1 ;;
   esac
 done
-if [[ $device == false && $kernel == false && $niri == false ]]; then
+if [[ $device == false && $kernel == false && $niri == false && $hyprland == false ]]; then
   exit 0
 fi
 
@@ -34,6 +36,17 @@ if [[ $niri == true ]]; then
     printf '%s\n' "${depends[@]}" "${makedepends[@]}"
   )
   dependencies+=("${noctalia_dependencies[@]}")
+fi
+if [[ $hyprland == true ]]; then
+  for pkg in wvkbd yay; do
+    mapfile -t hypr_deps < <(
+      depends=()
+      makedepends=()
+      source "packages/$pkg/PKGBUILD"
+      printf '%s\n' "${depends[@]}" "${makedepends[@]}"
+    )
+    dependencies+=("${hypr_deps[@]}")
+  done
 fi
 pacman --noconfirm --disable-sandbox -Syu --needed "${dependencies[@]}"
 useradd -m builder
@@ -76,4 +89,8 @@ if [[ $kernel == true ]]; then
 fi
 if [[ $niri == true ]]; then
   build_package niri noctalia
+fi
+if [[ $hyprland == true ]]; then
+  build_package hyprland wvkbd
+  build_package hyprland yay
 fi

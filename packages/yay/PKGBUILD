@@ -1,0 +1,29 @@
+pkgname=yay
+pkgver=13.1.0
+pkgrel=1
+pkgdesc='Yet another yogurt. Pacman wrapper and AUR helper written in go.'
+arch=(aarch64)
+url='https://github.com/Jguer/yay'
+license=(GPL-3.0-or-later)
+depends=(pacman git)
+makedepends=(go gettext)
+options=(!lto !debug)
+source=("yay-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('acd3c97fac52449ba3589fefc076b90f42fa5072ef274f5bcbcd381f50b2701a')
+
+build() {
+  cd "yay-$pkgver"
+  export GOPATH="$srcdir/gopath"
+  export CGO_CPPFLAGS="${CPPFLAGS}"
+  export CGO_CFLAGS="${CFLAGS}"
+  export CGO_CXXFLAGS="${CXXFLAGS}"
+  export CGO_LDFLAGS="${LDFLAGS}"
+  export CGO_ENABLED=1
+  make VERSION="$pkgver" PREFIX=/usr build
+}
+
+package() {
+  cd "yay-$pkgver"
+  export GOPATH="$srcdir/gopath"
+  make VERSION="$pkgver" DESTDIR="$pkgdir" PREFIX=/usr install
+}

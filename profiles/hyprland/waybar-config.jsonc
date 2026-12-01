@@ -1,0 +1,38 @@
+{
+  "layer": "top",
+  "height": 34,
+  "spacing": 6,
+  "modules-left": ["custom/launcher", "custom/terminal", "hyprland/workspaces"],
+  "modules-center": ["clock"],
+  "modules-right": ["custom/osk", "pulseaudio", "battery", "tray", "custom/twrp"],
+  "custom/launcher": {
+    "format": "Apps",
+    "on-click": "pkill fuzzel || fuzzel"
+  },
+  "custom/terminal": {
+    "format": "Term",
+    "on-click": "kitty"
+  },
+  "custom/osk": {
+    "format": "KB",
+    "on-click": "pkill -SIGRTMIN wvkbd-mobintl"
+  },
+  "pulseaudio": {
+    "format": "Vol {volume}%",
+    "format-muted": "Muted",
+    "on-click": "pavucontrol"
+  },
+  "battery": {
+    "format": "Bat {capacity}%"
+  },
+  "clock": {
+    "format": "{:%a %b %d  %H:%M}"
+  },
+  "tray": {
+    "spacing": 10
+  },
+  "custom/twrp": {
+    "format": "TWRP",
+    "on-click": "kitty -e bash -c 'read -rp \"Reboot to TWRP recovery? [y/N] \" a && [[ $a =~ ^[Yy]$ ]] && sudo reboot recovery'"
+  }
+}

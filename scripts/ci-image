@@ -90,15 +90,26 @@ case "$profile" in
     display_manager=greetd.service
     install -Dm644 profiles/niri/config.kdl "$target/etc/skel/.config/niri/config.kdl"
     ;;
+  hyprland)
+    desktop=(
+      hyprland hyprpm xdg-desktop-portal-hyprland hyprpolkitagent hyprshutdown
+      vulkan-freedreno vulkan-tools
+      greetd greetd-agreety
+      waybar swaync cava nautilus kitty awww fuzzel rofi
+      network-manager-applet pavucontrol playerctl brightnessctl
+      grim slurp wl-clipboard xdg-user-dirs gvfs
+      otf-font-awesome ttf-jetbrains-mono-nerd
+      gamescope zram-generator
+      git base-devel cmake cpio meson ninja glm
+      sheng/wvkbd sheng/yay
+    )
+    display_manager=greetd.service
+    install -Dm644 profiles/hyprland/hyprland.lua "$target/etc/skel/.config/hypr/hyprland.lua"
+    install -Dm644 profiles/hyprland/waybar-config.jsonc "$target/etc/skel/.config/waybar/config.jsonc"
+    install -Dm644 profiles/hyprland/waybar-style.css "$target/etc/skel/.config/waybar/style.css"
+    ;;
   denial|denial-mobile)
     desktop=(denial/denial sheng/sheng-rotation vulkan-freedreno foot thunar greetd greetd-agreety)
-    if [[ ${SHENG_WITH_DROIDLOOM:-false} == true || ${SHENG_WITH_DROIDLOOM_GAPPS:-false} == true ]]; then
-      printf "\n[droidloom]\nSigLevel = Never\nServer = https://denialwm.github.io/droidloom/\$arch\nCacheServer = https://github.com/denialwm/droidloom/releases/download/packages\n" >> "$target/etc/pacman.conf"
-      desktop+=(droidloom/droidloom-runtime droidloom/droidloom-image)
-      if [[ ${SHENG_WITH_DROIDLOOM_GAPPS:-false} == true ]]; then
-        desktop+=(droidloom/droidloom-gapps)
-      fi
-    fi
     display_manager=greetd.service
     curl -fsSL --retry 3 https://denialwm.github.io/denial/denial-repo-key.asc -o "$work/denial.asc"
     expected=AE4108FA5E91E26BE0EE331E0F5B3AD16E023091
@@ -112,6 +123,13 @@ case "$profile" in
     ;;
   *) echo "Unknown desktop profile: $profile" >&2; exit 1 ;;
 esac
+if [[ ( $profile == hyprland || $profile == denial || $profile == denial-mobile ) && ( ${SHENG_WITH_DROIDLOOM:-false} == true || ${SHENG_WITH_DROIDLOOM_GAPPS:-false} == true ) ]]; then
+  printf "\n[droidloom]\nSigLevel = Never\nServer = https://denialwm.github.io/droidloom/\$arch\nCacheServer = https://github.com/denialwm/droidloom/releases/download/packages\n" >> "$target/etc/pacman.conf"
+  desktop+=(droidloom/droidloom-runtime droidloom/droidloom-image)
+  if [[ ${SHENG_WITH_DROIDLOOM_GAPPS:-false} == true ]]; then
+    desktop+=(droidloom/droidloom-gapps)
+  fi
+fi
 if [[ -n $display_manager ]]; then
   desktop+=(firefox noto-fonts noto-fonts-cjk pipewire-pulse wireplumber sheng/sheng-audio sound-theme-freedesktop xdg-desktop-portal-gtk
     bluez bluez-utils upower power-profiles-daemon sheng/xiaomi-pen-status
@@ -130,7 +148,7 @@ if [[ -n $display_manager ]]; then
     install -Dm644 profiles/common/fcitx5-autostart.desktop "$skel/autostart/org.fcitx.Fcitx5.desktop"
   fi
   case "$profile" in
-    gnome|niri)
+    gnome|niri|hyprland)
       printf 'QT_IM_MODULES="wayland;fcitx"\n' >> "$ime_environment"
       ;;
     denial|denial-mobile)
@@ -180,6 +198,53 @@ command = "/usr/bin/noctalia-greeter-session -- --session niri"
 user = "greeter"
 TOML
     ;;
+  hyprland)
+    hypr_cmd=/usr/bin/Hyprland
+    [[ -x $target/usr/bin/start-hyprland ]] && hypr_cmd=/usr/bin/start-hyprland
+    {
+      printf '[terminal]\nvt = 1\n\n'
+      if [[ -n $username ]]; then
+        printf '[initial_session]\ncommand = "%s"\nuser = "%s"\n\n' "$hypr_cmd" "$username"
+      fi
+      printf '[default_session]\ncommand = "/usr/bin/agreety --cmd %s"\nuser = "greeter"\n' "$hypr_cmd"
+    } > "$target/etc/greetd/config.toml"
+    install -d "$target/etc/systemd" "$target/etc/sysctl.d" "$target/etc/tmpfiles.d" "$target/etc/security/limits.d" \
+      "$target/etc/systemd/journald.conf.d" "$target/etc/systemd/coredump.conf.d" "$target/etc/udev/rules.d"
+    cat > "$target/etc/systemd/zram-generator.conf" <<'CONF'
+[zram0]
+zram-size = ram
+compression-algorithm = zstd
+CONF
+    cat > "$target/etc/sysctl.d/99-sheng-tuning.conf" <<'CONF'
+vm.swappiness = 100
+vm.page-cluster = 0
+vm.vfs_cache_pressure = 50
+vm.dirty_bytes = 268435456
+vm.dirty_background_bytes = 67108864
+fs.file-max = 2097152
+CONF
+    cat > "$target/etc/tmpfiles.d/99-sheng-thp.conf" <<'CONF'
+w /sys/kernel/mm/transparent_hugepage/enabled - - - - madvise
+w /sys/kernel/mm/transparent_hugepage/defrag - - - - defer+madvise
+w /sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none - - - - 409
+CONF
+    cat > "$target/etc/security/limits.d/99-sheng-gaming.conf" <<'CONF'
+* soft nofile 524288
+* hard nofile 524288
+@wheel - rtprio 95
+@wheel - nice -10
+CONF
+    cat > "$target/etc/systemd/journald.conf.d/99-sheng-size.conf" <<'CONF'
+[Journal]
+SystemMaxUse=50M
+CONF
+    cat > "$target/etc/systemd/coredump.conf.d/99-sheng-size.conf" <<'CONF'
+[Coredump]
+MaxUse=256M
+CONF
+    printf 'KERNEL=="uinput", GROUP="input", MODE="0660", OPTIONS+="static_node=uinput"\n' \
+      > "$target/etc/udev/rules.d/99-sheng-uinput.rules"
+    ;;
   denial|denial-mobile)
     printf "\nexport XMODIFIERS=@im=fcitx GTK_IM_MODULE=fcitx QT_IM_MODULE=fcitx\n" >> "$target/etc/denial/session.conf"
     in_target sheng-denial-login "$username"
@@ -209,6 +274,9 @@ if [[ -n $username ]]; then
     exit 1
   fi
   in_target useradd -m -G wheel -s /usr/bin/bash "$username"
+  if [[ $profile == hyprland ]]; then
+    in_target usermod -aG video,input "$username"
+  fi
   printf '%s\n' "$username" > "$target/var/lib/sheng/first-user"
   if [[ -n $password ]]; then
     printf '%s:%s\n' "$username" "$password" | in_target chpasswd

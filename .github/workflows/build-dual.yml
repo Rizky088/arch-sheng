@@ -6,7 +6,7 @@ on:
       profile:
         description: Desktop profile
         type: choice
-        options: [tty, gnome, kde, niri, denial]
+        options: [tty, gnome, kde, niri, hyprland, denial]
         default: tty
       plasma_mobile:
         description: Use Plasma Mobile for KDE
@@ -17,11 +17,11 @@ on:
         type: boolean
         default: true
       include_droidloom:
-        description: Include Droidloom preview for Denial (unsigned upstream packages)
+        description: Include Droidloom preview for Denial or Hyprland (unsigned upstream packages)
         type: boolean
         default: false
       include_droidloom_gapps:
-        description: Include Droidloom with Google Play for Denial
+        description: Include Droidloom with Google Play for Denial or Hyprland
         type: boolean
         default: false
       username:
