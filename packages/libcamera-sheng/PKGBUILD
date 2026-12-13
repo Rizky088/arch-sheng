@@ -18,15 +18,55 @@ provides=(
 conflicts=(libcamera libcamera-ipa gst-plugin-libcamera libcamera-tools)
 replaces=(libcamera libcamera-ipa gst-plugin-libcamera libcamera-tools)
 options=(!strip !debug)
-source=(
-  "libcamera-v$pkgver.tar.gz::https://gitlab.freedesktop.org/camera/libcamera/-/archive/v$pkgver/libcamera-v$pkgver.tar.gz"
-  "0003-sensor-helpers-sheng.patch"
-)
-sha256sums=(SKIP 1512255d512c989616a164a1f9caf11dbd7eda4224ee12dac67e482ea28ba396)
+source=("libcamera-v$pkgver.tar.gz::https://gitlab.freedesktop.org/camera/libcamera/-/archive/v$pkgver/libcamera-v$pkgver.tar.gz")
+sha256sums=(SKIP)
 
 prepare() {
   cd "libcamera-v$pkgver"
-  patch -Np1 -i "$srcdir/0003-sensor-helpers-sheng.patch"
+  python3 - << 'PY'
+import re
+from pathlib import Path
+
+cpp = Path("src/ipa/libipa/camera_sensor_helper.cpp")
+text = cpp.read_text()
+
+helpers = '''
+class CameraSensorHelperOv32d40 : public CameraSensorHelper
+{
+public:
+\tCameraSensorHelperOv32d40()
+\t{
+\t\t/* Gain register 0x3508 is a 16-bit code in 1/256 units. */
+\t\tgain_ = AnalogueGainLinear{ 1, 0, 0, 256 };
+\t}
+};
+REGISTER_CAMERA_SENSOR_HELPER("ov32d40", CameraSensorHelperOv32d40)
+
+class CameraSensorHelperS5kjn1Sheng : public CameraSensorHelper
+{
+public:
+\tCameraSensorHelperS5kjn1Sheng()
+\t{
+\t\t/*
+\t\t * The sheng driver exposes raw 1/32 gain codes (32 = 1x);
+\t\t * the upstream s5kjn1 driver exposes real gains, so it must
+\t\t * not use this helper.
+\t\t */
+\t\tgain_ = AnalogueGainLinear{ 1, 0, 0, 32 };
+\t}
+};
+REGISTER_CAMERA_SENSOR_HELPER("s5kjn1-sheng", CameraSensorHelperS5kjn1Sheng)
+'''
+
+new_text, count = re.subn(
+    r'(\n\}\s*/[/*]\s*namespace ipa[^\n]*)',
+    helpers + r'\1',
+    text,
+    count=1,
+)
+assert count == 1, "Failed to locate closing namespace ipa in camera_sensor_helper.cpp"
+cpp.write_text(new_text)
+PY
 }
 
 build() {
