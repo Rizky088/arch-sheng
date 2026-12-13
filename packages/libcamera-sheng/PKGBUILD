@@ -79,7 +79,7 @@ build() {
     -Ddocumentation=disabled \
     -Dtest=false \
     -Dpipelines=simple,uvcvideo \
-    -Dipas=softisp \
+    -Dipas=simple \
     -Dlc-compliance=disabled \
     -Dgstreamer=enabled \
     -Dcam=enabled \
