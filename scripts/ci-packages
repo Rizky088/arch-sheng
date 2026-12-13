@@ -26,7 +26,7 @@ if [[ $kernel == true ]]; then
   dependencies+=(bc bison ccache flex gettext kmod libelf openssl pahole perl python zstd)
 fi
 if [[ $device == true ]]; then
-  dependencies+=(meson ninja pkgconf protobuf python glib2 libqmi protobuf-c rust libyaml)
+  dependencies+=(meson ninja pkgconf protobuf python glib2 libqmi protobuf-c rust libyaml cmake gnutls gst-plugins-base-libs gstreamer libdrm libelf libevent libunwind libva libyuv openssl python-jinja python-ply python-yaml)
 fi
 if [[ $niri == true ]]; then
   mapfile -t noctalia_dependencies < <(
@@ -77,6 +77,9 @@ if [[ $device == true ]]; then
   build_package device sheng-rotation
   build_package device sheng-audio
   build_package device sheng-mipps-auth
+  build_package device libva-v4l2-iris
+  build_package device libcamera-sheng
+  build_package device sheng-camera
 fi
 if [[ $kernel == true ]]; then
   (

@@ -136,7 +136,7 @@ entry() {
   printf '  LINUX ../sheng/%s/Image\n' "$version"
   printf '  FDT ../sheng/%s/sheng.dtb\n' "$version"
   printf '  INITRD ../sheng/%s/initramfs.img\n' "$version"
-  printf '  APPEND root=PARTLABEL=%s rootfstype=ext4 rw rootwait console=tty0 fbcon=map:0\n' "$partlabel"
+  printf '  APPEND root=PARTLABEL=%s rootfstype=ext4 rw rootwait console=tty0 fbcon=map:0 udmabuf.size_limit_mb=256\n' "$partlabel"
 }
 
 conf_tmp=$(mktemp "${config%/*}/.extlinux.XXXXXXXX")

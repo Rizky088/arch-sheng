@@ -1,0 +1,34 @@
+pkgname=libva-v4l2-iris
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='VA-API driver for Qualcomm Iris V4L2 video decoder on Xiaomi Pad 6S Pro'
+arch=(aarch64)
+url='https://github.com/FFT-infra/qualcomm-iris-vaapi'
+license=(MIT)
+depends=(libva v4l-utils)
+makedepends=(meson ninja pkgconf libva libdrm)
+options=(!strip !debug)
+_commit=0bf39a031d1860c526dd4e6523e9d5ea7180a50b
+source=("qualcomm-iris-vaapi-$_commit.tar.gz::https://codeload.github.com/FFT-infra/qualcomm-iris-vaapi/tar.gz/$_commit")
+sha256sums=(SKIP)
+
+build() {
+  cd "qualcomm-iris-vaapi-$_commit"
+  meson setup build --buildtype=release
+  meson compile -C build v4l2_drv_video
+}
+
+package() {
+  cd "qualcomm-iris-vaapi-$_commit"
+  local tracked=""
+  if [[ -z $tracked ]]; then
+    tracked=$(sha256sum "$srcdir/qualcomm-iris-vaapi-$_commit.tar.gz" | awk '{print $1}')
+  fi
+  DESTDIR="$pkgdir" \
+  IRIS_INSTALL_PREFIX=/usr \
+  IRIS_VA_DRIVER_DIR=/usr/lib/dri \
+  IRIS_SOURCE_COMMIT="$_commit" \
+  IRIS_TRACKED_SOURCE_SHA256="$tracked" \
+  IRIS_SOURCE_DIRTY=0 \
+    sh scripts/install-system.sh build
+}

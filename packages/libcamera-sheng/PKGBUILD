@@ -1,0 +1,55 @@
+pkgname=libcamera-sheng
+pkgver=0.7.2
+pkgrel=1
+pkgdesc='libcamera 0.7.2 with ov32d40 and s5kjn1-sheng sensor gain helpers for Xiaomi Pad 6S Pro'
+arch=(aarch64)
+url='https://libcamera.org/'
+license=(LGPL-2.1-or-later GPL-2.0-or-later)
+depends=(glibc gnutls libelf libunwind libyaml libyuv systemd-libs glib2 gstreamer gst-plugins-base-libs libdrm libevent)
+makedepends=(meson ninja pkgconf cmake python-jinja python-ply python-yaml openssl gnutls libelf libunwind libyaml libyuv glib2 gstreamer gst-plugins-base-libs libdrm libevent)
+provides=(
+  "libcamera=$pkgver"
+  'libcamera.so=0.7-64'
+  'libcamera-base.so=0.7-64'
+  "libcamera-ipa=$pkgver"
+  "gst-plugin-libcamera=$pkgver"
+  "libcamera-tools=$pkgver"
+)
+conflicts=(libcamera libcamera-ipa gst-plugin-libcamera libcamera-tools)
+replaces=(libcamera libcamera-ipa gst-plugin-libcamera libcamera-tools)
+options=(!strip !debug)
+source=(
+  "libcamera-v$pkgver.tar.gz::https://gitlab.freedesktop.org/camera/libcamera/-/archive/v$pkgver/libcamera-v$pkgver.tar.gz"
+  "0003-sensor-helpers-sheng.patch"
+)
+sha256sums=(SKIP 1512255d512c989616a164a1f9caf11dbd7eda4224ee12dac67e482ea28ba396)
+
+prepare() {
+  cd "libcamera-v$pkgver"
+  patch -Np1 -i "$srcdir/0003-sensor-helpers-sheng.patch"
+}
+
+build() {
+  cd "libcamera-v$pkgver"
+  meson setup build \
+    --prefix=/usr \
+    --libdir=lib \
+    --buildtype=release \
+    -Dv4l2=enabled \
+    -Ddocumentation=disabled \
+    -Dtest=false \
+    -Dpipelines=simple,uvcvideo \
+    -Dipas=softisp \
+    -Dlc-compliance=disabled \
+    -Dgstreamer=enabled \
+    -Dcam=enabled \
+    -Dqcam=disabled \
+    -Dpycamera=disabled \
+    -Dwerror=false
+  meson compile -C build
+}
+
+package() {
+  cd "libcamera-v$pkgver"
+  DESTDIR="$pkgdir" meson install -C build
+}

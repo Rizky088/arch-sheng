@@ -1,0 +1,25 @@
+pkgname=sheng-camera
+pkgver=0.1.2
+pkgrel=1
+pkgdesc='On-demand libcamera to v4l2loopback bridge for Xiaomi Pad 6S Pro (/dev/video40 and /dev/video41)'
+arch=(aarch64)
+url='https://github.com/mumuxiao722/sheng-camera'
+license=(MIT)
+depends=(gstreamer gst-plugins-base gst-plugins-good libcamera-sheng)
+makedepends=(gcc pkgconf gstreamer gst-plugins-base-libs)
+source=("sheng-camera-$pkgver.tar.gz::https://github.com/mumuxiao722/sheng-camera/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=(SKIP)
+
+build() {
+  cd "sheng-camera-$pkgver"
+  make
+}
+
+package() {
+  cd "sheng-camera-$pkgver"
+  install -Dm755 sheng-camera "$pkgdir/usr/libexec/sheng-camera"
+  install -Dm644 udev/72-sheng-camera.rules "$pkgdir/usr/lib/udev/rules.d/72-sheng-camera.rules"
+  install -Dm644 systemd/sheng-camera@.service "$pkgdir/usr/lib/systemd/system/sheng-camera@.service"
+  install -Dm644 modprobe/sheng-camera.conf "$pkgdir/usr/lib/modprobe.d/sheng-camera.conf"
+  install -Dm644 wireplumber/50-sheng-camera.conf "$pkgdir/etc/wireplumber/wireplumber.conf.d/50-sheng-camera.conf"
+}

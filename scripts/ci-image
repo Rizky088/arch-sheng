@@ -136,12 +136,13 @@ if [[ ( $profile == hyprland || $profile == denial || $profile == denial-mobile 
   fi
 fi
 if [[ -n $display_manager ]]; then
-  desktop+=(firefox noto-fonts noto-fonts-cjk pipewire-pulse wireplumber sheng/sheng-audio sound-theme-freedesktop xdg-desktop-portal-gtk
+  desktop+=(firefox noto-fonts noto-fonts-cjk pipewire-pulse wireplumber pipewire-libcamera sheng/sheng-audio sheng/libcamera-sheng sheng/sheng-camera sheng/libva-v4l2-iris libva-utils v4l-utils sound-theme-freedesktop xdg-desktop-portal-gtk
     bluez bluez-utils upower power-profiles-daemon sheng/xiaomi-pen-status
     fcitx5 fcitx5-rime fcitx5-gtk fcitx5-qt fcitx5-configtool rime-luna-pinyin)
   skel=$target/etc/skel/.config
   install -Dm644 profiles/common/fcitx5-profile "$skel/fcitx5/profile"
   install -d "$target/etc/environment.d"
+  printf 'LIBVA_DRIVER_NAME=v4l2\n' > "$target/etc/environment.d/75-blizzos-vaapi.conf"
   ime_environment=$target/etc/environment.d/70-sheng-input-method.conf
   printf 'XMODIFIERS=@im=fcitx\n' > "$ime_environment"
   if [[ $profile == kde ]]; then
@@ -228,6 +229,8 @@ vm.dirty_bytes = 268435456
 vm.dirty_background_bytes = 67108864
 fs.file-max = 2097152
 vm.max_map_count = 1048576
+net.core.default_qdisc = fq
+net.ipv4.tcp_congestion_control = bbr
 CONF
     cat > "$target/etc/tmpfiles.d/99-sheng-thp.conf" <<'CONF'
 w /sys/kernel/mm/transparent_hugepage/enabled - - - - madvise
@@ -280,9 +283,7 @@ if [[ -n $username ]]; then
     exit 1
   fi
   in_target useradd -m -G wheel -s /usr/bin/bash "$username"
-  if [[ $profile == hyprland ]]; then
-    in_target usermod -aG video,input "$username"
-  fi
+  in_target usermod -aG video,input,render "$username"
   printf '%s\n' "$username" > "$target/var/lib/sheng/first-user"
   if [[ -n $password ]]; then
     printf '%s:%s\n' "$username" "$password" | in_target chpasswd
