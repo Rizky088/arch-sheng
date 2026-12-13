@@ -25,9 +25,12 @@ sha256sums=(
 prepare() {
   cd "$_src"
   cp "../sm8550-$_config_commit.config" .config
-  scripts/config --set-str LOCALVERSION "-sheng.$pkgrel" --disable LOCALVERSION_AUTO \
+  scripts/config --set-str LOCALVERSION "-BlizzOS" --disable LOCALVERSION_AUTO \
     --enable GPIO_SHARED_PROXY --enable TYPEC_MUX_PS5169 \
     --enable FW_LOADER_COMPRESS --enable FW_LOADER_COMPRESS_ZSTD \
+    --enable NTSYNC --enable LRU_GEN --enable LRU_GEN_ENABLED \
+    --enable TCP_CONG_BBR --enable NET_SCH_FQ \
+    --enable ZRAM_BACKEND_ZSTD --enable INPUT_UINPUT \
     --enable DEBUG_INFO_NONE --disable DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT
   # Match the source version without Git or distribution flags in the ABI.
   make ARCH=arm64 LOCALVERSION= olddefconfig
@@ -50,7 +53,7 @@ package() {
   cd "$_src"
   local release payload
   release=$(make -s ARCH=arm64 LOCALVERSION= kernelrelease)
-  [[ $release == "$pkgver-sheng.$pkgrel" ]] || return 1
+  [[ $release == "$pkgver-BlizzOS" ]] || return 1
   payload="$pkgdir/usr/lib/sheng-kernel"
   install -Dm644 arch/arm64/boot/Image "$payload/Image"
   install -Dm644 arch/arm64/boot/dts/qcom/sm8550-xiaomi-sheng.dtb "$payload/sheng.dtb"

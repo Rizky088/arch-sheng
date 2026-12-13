@@ -1,4 +1,4 @@
-name: Build Arch Sheng (dual boot)
+name: Build BlizzOS (dual boot)
 
 on:
   workflow_dispatch:
@@ -6,8 +6,8 @@ on:
       profile:
         description: Desktop profile
         type: choice
-        options: [tty, gnome, kde, niri, hyprland, denial]
-        default: tty
+        options: [hyprland, tty, gnome, kde, niri, denial]
+        default: hyprland
       plasma_mobile:
         description: Use Plasma Mobile for KDE
         type: boolean
@@ -27,11 +27,15 @@ on:
       username:
         description: Regular user name
         type: string
-        default: sheng
+        default: blizz
+      hostname:
+        description: System hostname
+        type: string
+        default: blizzos
       password:
         description: Login password (visible in run inputs)
         type: string
-        default: sheng
+        default: blizz
       include_firmware:
         description: Include the device firmware overlay in the image
         type: boolean
@@ -50,6 +54,7 @@ jobs:
     with:
       partition: linux
       username: ${{ inputs.username }}
+      hostname: ${{ inputs.hostname }}
       profile: ${{ inputs.profile }}
       plasma_mobile: ${{ inputs.plasma_mobile }}
       denial_mobile: ${{ inputs.denial_mobile }}

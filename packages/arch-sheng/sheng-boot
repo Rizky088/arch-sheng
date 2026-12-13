@@ -1,9 +1,10 @@
 #!/usr/bin/bash
 set -euo pipefail
+shopt -s extglob
 
 die() { echo "sheng-boot: $*" >&2; exit 1; }
 
-valid_release() { [[ $1 =~ ^[0-9]+\.[0-9]+\.[0-9]+-sheng\.[0-9]+([.][0-9]+)*$ ]]; }
+valid_release() { [[ $1 =~ ^[0-9]+\.[0-9]+\.[0-9]+-(sheng|BlizzOS)(\.[0-9]+)*$ ]]; }
 
 boot=/boot
 payload=/usr/lib/sheng-kernel
@@ -149,12 +150,12 @@ conf_tmp=$(mktemp "${config%/*}/.extlinux.XXXXXXXX")
 menu_tmp=$(mktemp "$boot/.sheng-menu.XXXXXXXX")
 {
   if [[ $default == previous ]]; then
-    printf 'bootmenu_0=Arch Linux ARM fallback %s=setenv pxe_label_override; run bootlinux\n' "$previous"
-    printf 'bootmenu_1=Arch Linux ARM %s=setenv pxe_label_override current; run bootlinux\n' "$release"
+    printf 'bootmenu_0=BlizzOS fallback %s=setenv pxe_label_override; run bootlinux\n' "$previous"
+    printf 'bootmenu_1=BlizzOS %s=setenv pxe_label_override current; run bootlinux\n' "$release"
   else
-    printf 'bootmenu_0=Arch Linux ARM %s=setenv pxe_label_override; run bootlinux\n' "$release"
+    printf 'bootmenu_0=BlizzOS %s=setenv pxe_label_override; run bootlinux\n' "$release"
     if [[ -n $previous ]]; then
-      printf 'bootmenu_1=Arch Linux ARM fallback %s=setenv pxe_label_override previous; run bootlinux\n' "$previous"
+      printf 'bootmenu_1=BlizzOS fallback %s=setenv pxe_label_override previous; run bootlinux\n' "$previous"
     fi
   fi
   if [[ -n $previous ]]; then
@@ -175,7 +176,7 @@ sync -f "$boot"
 # Keep the running release until reboot even if an intervening upgrade
 # displaced it from both boot entries.
 running=$(uname -r)
-for directory in "$generations"/*-sheng.* "$modules"/*-sheng.*; do
+for directory in "$generations"/*-@(sheng.*|BlizzOS*) "$modules"/*-@(sheng.*|BlizzOS*); do
   [[ -d $directory ]] || continue
   old=${directory##*/}
   valid_release "$old" || continue

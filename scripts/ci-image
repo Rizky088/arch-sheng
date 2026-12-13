@@ -7,6 +7,11 @@ partlabel=${SHENG_PARTLABEL:-linux}
 profile=${SHENG_PROFILE:-tty}
 username=${SHENG_USERNAME:-}
 password=${SHENG_PASSWORD:-}
+hostname=${SHENG_HOSTNAME:-blizzos}
+if [[ ! $hostname =~ ^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$ ]]; then
+  echo 'Choose a valid hostname with letters, digits, or hyphens.' >&2
+  exit 1
+fi
 if [[ -n $username && ! $username =~ ^[a-z][a-z0-9_-]{0,30}$ || $username == root ]]; then
   echo 'Choose a non-root username with lowercase letters, digits, underscores or hyphens.' >&2
   exit 1
@@ -52,7 +57,7 @@ install -m644 /etc/resolv.conf "$target/etc/resolv.conf"
 in_target() { arch-chroot -r "$target" "$@"; }
 
 printf 'PARTLABEL=%s / ext4 defaults,x-systemd.growfs 0 1\n' "$partlabel" > "$target/etc/fstab"
-printf 'arch-sheng\n' > "$target/etc/hostname"
+printf '%s\n' "$hostname" > "$target/etc/hostname"
 install -d "$target/etc/sheng" "$target/var/cache/sheng/repo" "$target/usr/share/sheng"
 printf '%s\n' "$partlabel" > "$target/etc/sheng/partlabel"
 cp -a /work/dist/packages/. "$target/var/cache/sheng/repo/"
@@ -63,7 +68,12 @@ write_repo() {
   printf '[sheng]\nSigLevel = Required DatabaseRequired\nServer = %s\n' "${1%/}" > "$target/etc/pacman.d/sheng.conf"
 }
 write_repo "$local_repo"
-printf '\nInclude = /etc/pacman.d/sheng.conf\n' >> "$target/etc/pacman.conf"
+cat > "$target/etc/pacman.d/blizzos.conf" <<'CONF'
+[blizzos]
+SigLevel = Optional TrustAll
+Server = https://raw.githubusercontent.com/Rizky088/BlizzOS/main/$arch
+CONF
+printf '\nInclude = /etc/pacman.d/blizzos.conf\nInclude = /etc/pacman.d/sheng.conf\n' >> "$target/etc/pacman.conf"
 in_target pacman-key --init
 in_target pacman-key --populate archlinuxarm
 in_target pacman-key --add /usr/share/sheng/sheng.asc
@@ -95,18 +105,13 @@ case "$profile" in
       hyprland hyprpm xdg-desktop-portal-hyprland hyprpolkitagent hyprshutdown
       vulkan-freedreno vulkan-tools
       greetd greetd-agreety
-      waybar swaync cava nautilus kitty awww fuzzel rofi
-      network-manager-applet pavucontrol playerctl brightnessctl
-      grim slurp wl-clipboard xdg-user-dirs gvfs
-      otf-font-awesome ttf-jetbrains-mono-nerd
+      kitty wl-clipboard xdg-user-dirs
+      ttf-jetbrains-mono-nerd
       gamescope zram-generator
-      git base-devel cmake cpio meson ninja glm
-      sheng/wvkbd sheng/yay
+      sheng/wvkbd blizzos/blizzos-gaming
     )
     display_manager=greetd.service
     install -Dm644 profiles/hyprland/hyprland.lua "$target/etc/skel/.config/hypr/hyprland.lua"
-    install -Dm644 profiles/hyprland/waybar-config.jsonc "$target/etc/skel/.config/waybar/config.jsonc"
-    install -Dm644 profiles/hyprland/waybar-style.css "$target/etc/skel/.config/waybar/style.css"
     ;;
   denial|denial-mobile)
     desktop=(denial/denial sheng/sheng-rotation vulkan-freedreno foot thunar greetd greetd-agreety)
@@ -173,7 +178,7 @@ if [[ ${SHENG_WITH_FIRMWARE:-false} == true ]]; then
   rm -r "$target/var/cache/sheng/firmware"
 fi
 
-in_target pacman -Syu --noconfirm --disable-sandbox --needed sheng/arch-sheng sheng/linux-sheng sheng/xiaomi-sheng-thp sheng/sheng-devauth sheng/sheng-mipps-auth "${desktop[@]}"
+in_target pacman -Syu --noconfirm --disable-sandbox --needed --overwrite '/etc/os-release,/usr/lib/os-release' sheng/arch-sheng sheng/linux-sheng sheng/xiaomi-sheng-thp sheng/sheng-devauth sheng/sheng-mipps-auth blizzos/snow blizzos/blizzos-branding "${desktop[@]}"
 case "$profile" in
   plasma-mobile)
     mobile_session=/usr/share/wayland-sessions/plasma-mobile.desktop
@@ -222,6 +227,7 @@ vm.vfs_cache_pressure = 50
 vm.dirty_bytes = 268435456
 vm.dirty_background_bytes = 67108864
 fs.file-max = 2097152
+vm.max_map_count = 1048576
 CONF
     cat > "$target/etc/tmpfiles.d/99-sheng-thp.conf" <<'CONF'
 w /sys/kernel/mm/transparent_hugepage/enabled - - - - madvise

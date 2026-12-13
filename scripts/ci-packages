@@ -38,7 +38,7 @@ if [[ $niri == true ]]; then
   dependencies+=("${noctalia_dependencies[@]}")
 fi
 if [[ $hyprland == true ]]; then
-  for pkg in wvkbd yay; do
+  for pkg in wvkbd; do
     mapfile -t hypr_deps < <(
       depends=()
       makedepends=()
@@ -92,5 +92,4 @@ if [[ $niri == true ]]; then
 fi
 if [[ $hyprland == true ]]; then
   build_package hyprland wvkbd
-  build_package hyprland yay
 fi
