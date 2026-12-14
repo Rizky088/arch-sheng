@@ -215,6 +215,8 @@ TOML
       fi
       printf '[default_session]\ncommand = "/usr/bin/sway -c /etc/greetd/sway.conf"\nuser = "greeter"\n'
     } > "$target/etc/greetd/config.toml"
+    printf "\nexport XMODIFIERS=@im=fcitx GTK_IM_MODULE=fcitx QT_IM_MODULE=fcitx\n" >> "$target/etc/denial/session.conf"
+    in_target systemctl enable sheng-sensorspd.service steinerd.service
     ;;
   hyprland)
     hypr_cmd=/usr/bin/Hyprland
@@ -269,11 +271,6 @@ MaxUse=256M
 CONF
     printf 'KERNEL=="uinput", GROUP="input", MODE="0660", OPTIONS+="static_node=uinput"\n' \
       > "$target/etc/udev/rules.d/99-sheng-uinput.rules"
-    ;;
-  denial|denial-mobile)
-    printf "\nexport XMODIFIERS=@im=fcitx GTK_IM_MODULE=fcitx QT_IM_MODULE=fcitx\n" >> "$target/etc/denial/session.conf"
-    in_target sheng-denial-login "$username"
-    in_target systemctl enable sheng-sensorspd.service steinerd.service
     ;;
 esac
 in_target sheng-boot install
