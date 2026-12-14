@@ -104,7 +104,7 @@ case "$profile" in
     desktop=(
       hyprland hyprpm xdg-desktop-portal-hyprland hyprpolkitagent hyprshutdown
       vulkan-freedreno vulkan-tools
-      greetd greetd-agreety
+      greetd
       kitty wl-clipboard xdg-user-dirs
       ttf-jetbrains-mono-nerd
       gamescope zram-generator
@@ -114,7 +114,7 @@ case "$profile" in
     install -Dm644 profiles/hyprland/hyprland.lua "$target/etc/skel/.config/hypr/hyprland.lua"
     ;;
   denial|denial-mobile)
-    desktop=(denial/denial sheng/sheng-rotation vulkan-freedreno foot thunar greetd greetd-agreety)
+    desktop=(denial/denial sheng/sheng-rotation vulkan-freedreno foot thunar greetd blizzos/blizzos-gaming)
     display_manager=greetd.service
     curl -fsSL --retry 3 https://denialwm.github.io/denial/denial-repo-key.asc -o "$work/denial.asc"
     expected=AE4108FA5E91E26BE0EE331E0F5B3AD16E023091
@@ -136,6 +136,8 @@ if [[ ( $profile == hyprland || $profile == denial || $profile == denial-mobile 
   fi
 fi
 if [[ -n $display_manager ]]; then
+  desktop+=(blizzos/blizzos-oobe sheng/wvkbd)
+  [[ $profile != hyprland ]] && desktop+=(sway)
   desktop+=(firefox noto-fonts noto-fonts-cjk pipewire-pulse wireplumber pipewire-libcamera sheng/sheng-audio sheng/libcamera-sheng sheng/sheng-camera sheng/libva-v4l2-iris libva-utils v4l-utils sound-theme-freedesktop xdg-desktop-portal-gtk
     bluez bluez-utils upower power-profiles-daemon sheng/xiaomi-pen-status
     fcitx5 fcitx5-rime fcitx5-gtk fcitx5-qt fcitx5-configtool rime-luna-pinyin)
@@ -204,15 +206,29 @@ command = "/usr/bin/noctalia-greeter-session -- --session niri"
 user = "greeter"
 TOML
     ;;
+  denial|denial-mobile)
+    denial_cmd=/usr/bin/denial-session
+    {
+      printf '[terminal]\nvt = 1\n\n'
+      if [[ -n $username ]]; then
+        printf '[initial_session]\ncommand = "%s"\nuser = "%s"\n\n' "$denial_cmd" "$username"
+      fi
+      printf '[default_session]\ncommand = "/usr/bin/sway -c /etc/greetd/sway.conf"\nuser = "greeter"\n'
+    } > "$target/etc/greetd/config.toml"
+    ;;
   hyprland)
     hypr_cmd=/usr/bin/Hyprland
-    [[ -x $target/usr/bin/start-hyprland ]] && hypr_cmd=/usr/bin/start-hyprland
+    greeter_cmd="/usr/bin/Hyprland -c /etc/greetd/hyprland.lua"
+    if [[ -x $target/usr/bin/start-hyprland ]]; then
+      hypr_cmd=/usr/bin/start-hyprland
+      greeter_cmd="/usr/bin/start-hyprland -- -c /etc/greetd/hyprland.lua"
+    fi
     {
       printf '[terminal]\nvt = 1\n\n'
       if [[ -n $username ]]; then
         printf '[initial_session]\ncommand = "%s"\nuser = "%s"\n\n' "$hypr_cmd" "$username"
       fi
-      printf '[default_session]\ncommand = "/usr/bin/agreety --cmd %s"\nuser = "greeter"\n' "$hypr_cmd"
+      printf '[default_session]\ncommand = "%s"\nuser = "greeter"\n' "$greeter_cmd"
     } > "$target/etc/greetd/config.toml"
     install -d "$target/etc/systemd" "$target/etc/sysctl.d" "$target/etc/tmpfiles.d" "$target/etc/security/limits.d" \
       "$target/etc/systemd/journald.conf.d" "$target/etc/systemd/coredump.conf.d" "$target/etc/udev/rules.d"
@@ -294,11 +310,33 @@ if [[ -n $username ]]; then
   fi
 fi
 unset password SHENG_PASSWORD
-install -d "$target/etc/systemd/system/getty@tty1.service.d"
-cat > "$target/etc/systemd/system/getty@tty1.service.d/sheng-first-login.conf" <<'UNIT'
+if [[ -n $display_manager ]]; then
+  install -d "$target/etc/blizzos"
+  {
+    printf 'DISPLAY_MANAGER=%s\n' "$display_manager"
+    case "$profile" in
+      hyprland) printf 'SESSION_CMD=%s\n' "${hypr_cmd:-/usr/bin/Hyprland}" ;;
+      denial|denial-mobile) printf 'SESSION_CMD=/usr/bin/denial-session\n' ;;
+      niri) printf 'SESSION_CMD=/usr/bin/niri-session\n' ;;
+      plasma-mobile) printf 'SDDM_SESSION=plasma-mobile\n' ;;
+      kde) printf 'SDDM_SESSION=plasma\n' ;;
+    esac
+  } > "$target/etc/blizzos/oobe-profile.conf"
+
+  if [[ ! -e $target/var/lib/sheng/console-initialized ]]; then
+    in_target useradd -r -m -G video,input,render -s /usr/bin/bash blizz-oobe
+    printf 'blizz-oobe ALL=(root) NOPASSWD: /usr/lib/blizzos/oobe-apply\n' > "$target/etc/sudoers.d/10-blizzos-oobe"
+    chmod 440 "$target/etc/sudoers.d/10-blizzos-oobe"
+    in_target visudo -c
+    chroot "$target" systemctl enable blizzos-oobe.service
+  fi
+else
+  install -d "$target/etc/systemd/system/getty@tty1.service.d"
+  cat > "$target/etc/systemd/system/getty@tty1.service.d/sheng-first-login.conf" <<'UNIT'
 [Service]
 ExecStartPre=/usr/bin/bash -ec '/usr/lib/sheng/first-login </dev/tty1 >/dev/tty1 2>&1'
 UNIT
+fi
 chroot "$target" systemctl enable sheng-keyring.service NetworkManager.service systemd-resolved.service xiaomi-sheng-thp.service
 chroot "$target" systemctl add-wants multi-user.target xiaomi-mipps-auth.service
 if [[ ${SHENG_WITH_FIRMWARE:-false} == true ]]; then
