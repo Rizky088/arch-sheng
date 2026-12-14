@@ -27,7 +27,7 @@ on:
       username:
         description: Regular user name
         type: string
-        default: blizz
+        default: ''
       hostname:
         description: System hostname
         type: string
@@ -35,7 +35,7 @@ on:
       password:
         description: Login password (visible in run inputs)
         type: string
-        default: blizz
+        default: ''
       include_firmware:
         description: Include the device firmware overlay in the image
         type: boolean
