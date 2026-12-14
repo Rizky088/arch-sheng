@@ -181,7 +181,7 @@ if [[ ${SHENG_WITH_FIRMWARE:-false} == true ]]; then
   rm -r "$target/var/cache/sheng/firmware"
 fi
 
-in_target pacman -Syu --noconfirm --disable-sandbox --needed --overwrite '/etc/os-release,/usr/lib/os-release' sheng/arch-sheng sheng/linux-sheng sheng/xiaomi-sheng-thp sheng/sheng-devauth sheng/sheng-mipps-auth blizzos/frost blizzos/blizzos-branding "${desktop[@]}"
+in_target pacman -Syu --noconfirm --disable-sandbox --needed --overwrite '/etc/os-release,/usr/lib/os-release' sheng/arch-sheng sheng/linux-sheng sheng/xiaomi-sheng-thp sheng/sheng-devauth sheng/sheng-mipps-auth blizzos/frost blizzos/blizzos-branding blizzos/blizzos-settings "${desktop[@]}"
 case "$profile" in
   plasma-mobile)
     mobile_session=/usr/share/wayland-sessions/plasma-mobile.desktop
@@ -337,7 +337,8 @@ else
 ExecStartPre=/usr/bin/bash -ec '/usr/lib/sheng/first-login </dev/tty1 >/dev/tty1 2>&1'
 UNIT
 fi
-chroot "$target" systemctl enable sheng-keyring.service NetworkManager.service systemd-resolved.service xiaomi-sheng-thp.service
+sed -i 's/^#Color/Color/; s/^#ParallelDownloads.*/ParallelDownloads = 5/' "$target/etc/pacman.conf"
+chroot "$target" systemctl enable sheng-keyring.service NetworkManager.service systemd-resolved.service xiaomi-sheng-thp.service ananicy-cpp.service earlyoom.service fstrim.timer paccache.timer
 chroot "$target" systemctl add-wants multi-user.target xiaomi-mipps-auth.service
 if [[ ${SHENG_WITH_FIRMWARE:-false} == true ]]; then
   chroot "$target" systemctl enable sheng-devauth.service
