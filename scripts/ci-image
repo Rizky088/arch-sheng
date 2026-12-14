@@ -179,7 +179,7 @@ if [[ ${SHENG_WITH_FIRMWARE:-false} == true ]]; then
   rm -r "$target/var/cache/sheng/firmware"
 fi
 
-in_target pacman -Syu --noconfirm --disable-sandbox --needed --overwrite '/etc/os-release,/usr/lib/os-release' sheng/arch-sheng sheng/linux-sheng sheng/xiaomi-sheng-thp sheng/sheng-devauth sheng/sheng-mipps-auth blizzos/snow blizzos/blizzos-branding "${desktop[@]}"
+in_target pacman -Syu --noconfirm --disable-sandbox --needed --overwrite '/etc/os-release,/usr/lib/os-release' sheng/arch-sheng sheng/linux-sheng sheng/xiaomi-sheng-thp sheng/sheng-devauth sheng/sheng-mipps-auth blizzos/frost blizzos/blizzos-branding "${desktop[@]}"
 case "$profile" in
   plasma-mobile)
     mobile_session=/usr/share/wayland-sessions/plasma-mobile.desktop
